@@ -693,7 +693,8 @@ def cross_provider_lanes() -> dict:
     if default and routed:
         additional = {"id": routed["providerId"], "as": routed["id"]}
         if routed["wire"] != default["wire"]:
-            additional["transformer"] = {"type": f"openai-to-{routed['wire']}", "version": "v0", "params": {}}
+            # The policy's real name: a gateway restart looks the type up as a policy name.
+            additional["transformer"] = {"type": f"openai-to-{routed['wire']}-transformer", "version": "v0", "params": {}}
         lanes["intelligent-routing"] = _cross_lane(
             "intelligent-routing", "Intelligent Routing", default, routed, [additional],
             [("intelligent-model-routing", {
