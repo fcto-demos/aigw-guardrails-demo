@@ -81,7 +81,8 @@ from urllib.parse import urlsplit
 from gateway_settings import missing_gateway_settings
 from platform_api import (
     ROOT, PROVIDERS, DEFAULT_PROVIDER_ID,
-    probe_gateway, controller_api, api, login, deploy, read_secret, provider_key, upsert_shared_provider, budget_for,
+    probe_gateway, controller_api, api, login, deploy, deployment_on_gateway, read_secret, provider_key,
+    upsert_shared_provider, budget_for,
     budget_duration, showcase, showcases,
 )
 from target import DEMO_ENV, setting, WORKSPACE_URL, PROJECT_ID, LLM_GATEWAY, MCP_GATEWAY, Gateway
@@ -1269,13 +1270,17 @@ def check(work: list, skip_existing: bool) -> bool:
                 context_owner[item["context"]] = (r, rid)
 
     problems = 0
-    for resource, rid, context, _ in work:
+    for w in work:
+        resource, rid, context = w.resource, w.id, w.context
         current = existing[resource].get(rid)
         if current:
             where = (f"(exists: {current.get('displayName')!r}"
                      f"{', project ' + repr(current['_project']) if current.get('_project') else ''})")
-            if skip_existing:
+            if skip_existing and (resource == "applications" or on_its_gateway(w)):
                 print(f"  keep       {resource:<14} {rid:<32} {where}")
+                continue
+            if skip_existing:
+                print(f"  redeploy   {resource:<14} {rid:<32} {where}, not on its gateway")
                 continue
             print(f"  OVERWRITE  {resource:<14} {rid:<32} {where}")
             problems += 1
@@ -1356,9 +1361,33 @@ def plan(requested: list) -> list:
             + [Write("mcp-proxies", card["id"], card["mcp"]["context"], card) for card in cards])
 
 
+def on_its_gateway(w: Write) -> bool:
+    """The gateway this write deploys to holds it. Asked in order: the
+    gateway's management API, the control plane's deployment records, then
+    a probe of the route, only when neither of them says so."""
+    gateway, suffix = (MCP_GATEWAY, "/mcp") if w.resource == "mcp-proxies" \
+        else (LLM_GATEWAY, w.item["messagesSuffix"])
+    held = deployment_on_gateway(gateway, w.resource, w.id)
+    if held is not None:
+        return held[0] == "deployed"
+    status, deps = api("GET", f"/{w.resource}/{w.id}/deployments")
+    if status == 200 and any(d.get("gatewayId") == gateway.id and d.get("status") == "DEPLOYED"
+                             for d in _items(deps)):
+        return True
+    return probe_gateway(gateway, w.context, suffix) in ("live", "key-rejected")
+
+
+def kept_as_is(w: Write) -> bool:
+    """For --skip-existing: it exists in AI Workspace and, unless it is an
+    application, its gateway holds it. A provider or lane that exists but
+    never deployed (a run stopped halfway) is written again, or every lane
+    built on it would fail to deploy."""
+    return exists_in_workspace(w.resource, w.id) and (w.resource == "applications" or on_its_gateway(w))
+
+
 def without_existing(work: list) -> list:
     """For --skip-existing: drops from the plan what already exists."""
-    kept = [w for w in work if exists_in_workspace(w.resource, w.id)]
+    kept = [w for w in work if kept_as_is(w)]
     for w in kept:
         print(f"### {w.resource} {w.id} exists, kept as is")
     return [w for w in work if w not in kept]
