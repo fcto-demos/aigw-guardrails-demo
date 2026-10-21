@@ -691,11 +691,19 @@ def cross_provider_lanes() -> dict:
     lanes = {}
     default, routed = _route_providers("intelligent-routing")
     if default and routed:
-        additional = {"id": routed["providerId"], "as": routed["id"]}
-        if routed["wire"] != default["wire"]:
-            additional["transformer"] = {"type": f"openai-to-{routed['wire']}", "version": "v0", "params": {}}
+        # The transformer is attached as a policy, under its real name, after
+        # the router, as tier-routing does. Declared on additionalProviders
+        # (type "openai-to-<wire>"), it deploys, but a gateway restart rebuilds
+        # the proxy looking for a policy named "openai-to-<wire>", which does
+        # not exist: the transformer is then dropped, and so is the default
+        # provider's upstream (503 cluster_not_found when no rule matches).
+        # It runs only when the router selected routed["id"]; its model is a
+        # fallback that never overrides the one the rule picked.
+        transformers = [(f"openai-to-{routed['wire']}-transformer", {"providerId": routed["id"]})] \
+            if routed["wire"] != default["wire"] else []
         lanes["intelligent-routing"] = _cross_lane(
-            "intelligent-routing", "Intelligent Routing", default, routed, [additional],
+            "intelligent-routing", "Intelligent Routing", default, routed,
+            [{"id": routed["providerId"], "as": routed["id"]}],
             [("intelligent-model-routing", {
                 "contentPath": "$.messages[-1].content",
                 "routingRules": [
@@ -711,7 +719,7 @@ def cross_provider_lanes() -> dict:
                      "provider": routed["id"], "model": routed["models"]["small"]},
                 ],
                 "defaultModel": default["models"]["small"],
-            })])
+            })] + transformers)
 
     default, routed = _route_providers("tier-routing")
     if default and routed:
