@@ -695,8 +695,13 @@ def cross_provider_lanes() -> dict:
         if routed["wire"] != default["wire"]:
             # The policy's real name: a gateway restart looks the type up as a policy name.
             additional["transformer"] = {"type": f"openai-to-{routed['wire']}-transformer", "version": "v0", "params": {}}
+        # The default provider is listed too, under its own id, like
+        # tier-routing's: defaultProvider selects an additionalProviders alias
+        # (its cluster upstream_LlmProxy_<id>_<alias>), and that cluster,
+        # unlike the main provider's, survives a gateway restart.
         lanes["intelligent-routing"] = _cross_lane(
-            "intelligent-routing", "Intelligent Routing", default, routed, [additional],
+            "intelligent-routing", "Intelligent Routing", default, routed,
+            [{"id": default["providerId"], "as": default["providerId"]}, additional],
             [("intelligent-model-routing", {
                 "contentPath": "$.messages[-1].content",
                 "routingRules": [
