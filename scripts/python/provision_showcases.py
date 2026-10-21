@@ -695,13 +695,15 @@ def cross_provider_lanes() -> dict:
         if routed["wire"] != default["wire"]:
             # The policy's real name: a gateway restart looks the type up as a policy name.
             additional["transformer"] = {"type": f"openai-to-{routed['wire']}-transformer", "version": "v0", "params": {}}
-        # The default provider is listed too, under its own id, like
-        # tier-routing's: defaultProvider selects an additionalProviders alias
-        # (its cluster upstream_LlmProxy_<id>_<alias>), and that cluster,
-        # unlike the main provider's, survives a gateway restart.
+        # The default provider is listed too, like tier-routing's:
+        # defaultProvider selects an additionalProviders alias (its cluster
+        # upstream_LlmProxy_<id>_<alias>), and that cluster, unlike the main
+        # provider's, survives a gateway restart. The alias is its short id,
+        # as the routed one's is: its providerId is the main upstream's name
+        # already, and the platform refuses one name for two providers.
         lanes["intelligent-routing"] = _cross_lane(
             "intelligent-routing", "Intelligent Routing", default, routed,
-            [{"id": default["providerId"], "as": default["providerId"]}, additional],
+            [{"id": default["providerId"], "as": default["id"]}, additional],
             [("intelligent-model-routing", {
                 "contentPath": "$.messages[-1].content",
                 "routingRules": [
@@ -716,8 +718,8 @@ def cross_provider_lanes() -> dict:
                                  "rollover), one plan's price or allowance, or basic account and billing help."),
                      "provider": routed["id"], "model": routed["models"]["small"]},
                 ],
-                # Named explicitly: left empty, the fallback has no provider.
-                "defaultProvider": default["providerId"],
+                # The fallback goes to the default provider's alias above.
+                "defaultProvider": default["id"],
                 "defaultModel": default["models"]["small"],
             })])
 
