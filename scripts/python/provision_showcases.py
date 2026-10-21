@@ -711,6 +711,8 @@ def cross_provider_lanes() -> dict:
                                  "rollover), one plan's price or allowance, or basic account and billing help."),
                      "provider": routed["id"], "model": routed["models"]["small"]},
                 ],
+                # Named explicitly: left empty, the fallback has no provider.
+                "defaultProvider": default["providerId"],
                 "defaultModel": default["models"]["small"],
             })])
 
