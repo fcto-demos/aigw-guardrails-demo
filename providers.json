@@ -1,7 +1,7 @@
 [
   {
     "id": "anthropic",
-    "providerId": "demo-anthropic",
+    "providerId": "anthropic",
     "displayName": "Anthropic",
     "enabled": true,
     "wire": "anthropic",
@@ -53,7 +53,7 @@
     "id": "gemini",
     "providerId": "demo-gemini",
     "displayName": "Gemini",
-    "enabled": true,
+    "enabled": false,
     "wire": "gemini",
     "messagesSuffix": "/v1beta/models/gemini-2.5-flash:generateContent",
     "models": {
