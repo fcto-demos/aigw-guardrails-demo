@@ -1,6 +1,6 @@
 /* Entry point.
  *
- * The app is a demo harness for WSO2 AI Gateway policies. A home screen lists
+ * The app is a demo harness for Choreo Labs AI Gateway policies. A home screen lists
  * the capabilities; each one opens a chat screen wired to its OWN
  * pre-configured LLM provider, with that policy already attached. This app
  * never configures the gateway -- it only chooses which provider answers, by
