@@ -1,21 +1,20 @@
-# WSO2 AI Platform - Demo
+![WSO2 is now Choreo Labs](./images/wso2-is-now-choreo-labs.png)
 
-A self-contained, local demo of the WSO2 AI Platform's gateway: LLM
-showcases, each driving a real policy (routing, caching, guardrails, spend
-limits, failover...) against Anthropic, Mistral and Gemini, and MCP showcases
-where an agent uses tools through the gateway. Everything runs on
-your machine with Docker Compose: nothing to deploy, nothing shared.
+[TOC]
+
+
+
+# Choreo Labs AI Platform - Demo
+
+A self-contained, local demo of the WSO2 AI Platform's gateway: LLM showcases, each driving a real policy (routing, caching, guardrails, spend limits, failover...) against Anthropic, Mistral and Gemini, and MCP showcases where an agent uses tools through the gateway. Everything runs on your machine with Docker Compose: nothing to deploy, nothing shared.
 
 ## Overview
 
 Three components, wired together:
 
-- **ai-chatbot**: the demo UI. A small chat app with one card per showcase,
-  on two pages: **LLM Gateway** and **MCP Gateway**.
-- **ai-gateway**: the WSO2 AI Gateway. Every request is policy-enforced
-  before it reaches an LLM provider or an MCP server.
-- **ai-workspace**: the control plane. Registers the gateway and configures
-  its providers and policies.
+- **ai-chatbot**: the demo UI. A small chat app with one card per showcase, on two pages: **LLM Gateway** and **MCP Gateway**.
+- **ai-gateway**: the WSO2 AI Gateway. Every request is policy-enforced before it reaches an LLM provider or an MCP server.
+- **ai-workspace**: the control plane. Registers the gateway and configures its providers and policies.
 
 ## Preview
 
@@ -32,7 +31,7 @@ configures the gateway at request time: it only picks which lane to call.
 ## Project structure
 
 ```
-wso2-api-platform-ai-demo/
+aigw-guardrails-demo/
 ├── ai-chatbot/       demo UI + every showcase (showcases.json)
 ├── ai-gateway/       WSO2 AI Gateway: policies, custom image, compose stack
 ├── ai-workspace/     AI Workspace: AI control plane
@@ -77,10 +76,7 @@ wso2-api-platform-ai-demo/
 | Token quota per customer | Each customer has their own token allowance: one who uses it up gets a 429, the others are still served |
 | Prompt compression | The gateway compresses the system prompt, and long messages, before the model reads them: about a fifth fewer input tokens, same answers |
 
-On the **MCP Gateway** page, the assistant becomes an agent. Its tools come
-from a small Acme Mobile MCP server (`mcp-servers/acme-mobile/`): list the
-plans, read the customer's account, change the plan. Its model goes through the
-LLM Gateway and its tool calls through MCP proxies; each call shows in the
+On the **MCP Gateway** page, the assistant becomes an agent. Its tools come from a small Acme Mobile MCP server (`mcp-servers/acme-mobile/`): list the plans, read the customer's account, change the plan. Its model goes through the LLM Gateway and its tool calls through MCP proxies; each call shows in the
 reply, with what the gateway did.
 
 | MCP showcase | What it shows |
@@ -96,18 +92,12 @@ reply, with what the gateway did.
 | Authentication | Without a signed-in user the gateway answers 401; the page signs you in, as any MCP client would |
 | Authorization | Same token, per-tool rule: only a user whose role grants `acme:plan:write` may change the plan |
 
-The last two need an OpenID Connect identity provider (Asgardeo, WSO2 Identity
-Server or any other): see the [IDP Setup](.docs/mcp-identity-provider.md).
+The last two need an OpenID Connect identity provider (Asgardeo, Choreo Identity Server or any other): see the [IDP Setup](.docs/mcp-identity-provider.md).
 
 The LLM Gateway page also gathers its cards under the **OWASP Top 10 for LLMs
-(2026)**, the MCP Gateway page under the **OWASP Top 10 for Agentic
-Applications**, and the LLM Gateway page under **Compliance (EU AI Act)**, with
-one line per card on the risk or the article it answers.
+(2026)**, the MCP Gateway page under the **OWASP Top 10 for Agentic Applications**, and the LLM Gateway page under **Compliance (EU AI Act)**, with one line per card on the risk or the article it answers.
 
-Both pages also have a **Third-party policies** row, before the OWASP and EU AI
-Act ones: the cards whose policy calls an outside service (TypeSafe AI's Jev,
-Azure Content Safety, AWS Bedrock Guardrails), each with a label naming that
-service.
+Both pages also have a **Third-party policies** row, before the OWASP and EU AI Act ones: the cards whose policy calls an outside service (TypeSafe AI's Jev, Azure Content Safety, AWS Bedrock Guardrails), each with a label naming that service.
 
 ## Prerequisites
 
@@ -117,26 +107,18 @@ service.
 - An API key from at least one LLM provider:
   [Anthropic](https://platform.claude.com/settings/keys),
   [Mistral](https://console.mistral.ai/api-keys) or
-  [Gemini](https://aistudio.google.com/apikey) (each link opens the page where
-  you create one)
-- A **Mistral** key for the gateway itself (`EMBEDDINGS_PROVIDER_API_KEY`):
-  the semantic cards (caching, routing, prompt and topic guards) and
-  Intelligent routing use it. It can be the same key as for Mistral chat.
+  [Gemini](https://aistudio.google.com/apikey) (each link opens the page where you create one)
+- A **Mistral** key for the gateway itself (`EMBEDDINGS_PROVIDER_API_KEY`): the semantic cards (caching, routing, prompt and topic guards) and Intelligent routing use it. It can be the same key as for Mistral chat.
 
-This demo has been tested with paid **Anthropic** credit and a free
-**Mistral** API key, the combination we recommend. **Gemini**'s free tier
-is more restrictive: some models aren't available on a newly created key,
+This demo has been tested with paid **Anthropic** credit and a free **Mistral** API key, the combination we recommend. **Gemini**'s free tier is more restrictive: some models aren't available on a newly created key,
 and you're more likely to hit rate limits.
 
-Intelligent routing spans two providers: it needs both an **Anthropic** and
-a **Mistral** key, and is skipped when either is disabled in
-`providers.json`.
+Intelligent routing spans two providers: it needs both an **Anthropic** and a **Mistral** key, and is skipped when either is disabled in`providers.json`.
 
 Optional, for the cards that rely on an outside service. Until it is set up,
 the card is skipped and the chatbot says what to set:
 
-- **Content safety (Azure), tested**: an [Azure AI Content Safety resource](https://aka.ms/acs-create),
-  its endpoint and key, in `secrets/content-safety.env`
+- **Content safety (Azure), tested**: an [Azure AI Content Safety resource](https://aka.ms/acs-create), its endpoint and key, in `secrets/content-safety.env`
 - **Content safety (AWS Bedrock), not tested yet**: a [Bedrock guardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html)
   and a [Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html), in `secrets/content-safety.env`
 - **The five Jev cards**: a [TypeSafe AI](https://typesafe.ai) API key, created
